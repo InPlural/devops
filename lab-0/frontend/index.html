@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Заметки — DevOps лабы</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; padding: 8px; }
+    button { padding: 8px 16px; }
+    li { margin: 6px 0; }
+    small, #meta { color: #666; }
+    #error { color: #b00; }
+  </style>
+</head>
+<body>
+  <h1>Заметки</h1>
+  <form id="form">
+    <input id="text" maxlength="500" placeholder="Новая заметка" required>
+    <button type="submit">Добавить</button>
+  </form>
+  <p id="error"></p>
+  <ul id="list"></ul>
+  <p id="meta"></p>
+
+  <script src="config.js"></script>
+  <script>
+    const API = window.API_URL || "/api";
+    const list = document.getElementById("list");
+    const meta = document.getElementById("meta");
+    const error = document.getElementById("error");
+
+    async function load() {
+      try {
+        const r = await fetch(API + "/notes");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const data = await r.json();
+        list.innerHTML = "";
+        for (const n of data.notes) {
+          const li = document.createElement("li");
+          li.textContent = n.text + " ";
+          const s = document.createElement("small");
+          s.textContent = new Date(n.created_at).toLocaleString();
+          li.appendChild(s);
+          list.appendChild(li);
+        }
+        meta.textContent = "Ответил бэкенд: " + data.instance;
+        error.textContent = "";
+      } catch (e) {
+        error.textContent = "Ошибка загрузки: " + e.message;
+      }
+    }
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("text");
+      try {
+        const r = await fetch(API + "/notes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: input.value }),
+        });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        input.value = "";
+        load();
+      } catch (e) {
+        error.textContent = "Ошибка сохранения: " + e.message;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>
