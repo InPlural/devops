@@ -1,0 +1,8 @@
+FROM python:3.13
+WORKDIR /app
+COPY . .
+RUN apt-get update && apt-get install -y vim curl build-essential
+RUN pip install -r requirements.txt
+ENV DB_PASSWORD=labpass
+EXPOSE 5000
+CMD python app.py
